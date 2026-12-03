@@ -23,6 +23,7 @@ import { TrainingDetail as CandidateTrainingDetail } from '@/pages/Candidate/Tra
 import { Cv as CandidateCv } from '@/pages/Candidate/Cv/Cv'
 import { Jobs as CandidateJobs } from '@/pages/Candidate/Jobs/Jobs'
 import { Matching as CandidateMatching } from '@/pages/Candidate/Matching/Matching'
+import { Messages as CandidateMessages } from '@/pages/Candidate/Messages/Messages'
 import { Profile as CandidateProfile } from '@/pages/Candidate/Profile/Profile'
 import { Resources as CandidateResources } from '@/pages/Candidate/Resources/Resources'
 import { CoachAgreement } from '@/pages/Coach/Agreement/CoachAgreement'
@@ -50,6 +51,7 @@ const CANDIDATE_PLACEHOLDERS = placeholdersOf(
     ROUTES.candidate.cv,
     ROUTES.candidate.jobs,
     ROUTES.candidate.applications,
+    ROUTES.candidate.messages,
     ROUTES.candidate.matching,
     ROUTES.candidate.coaching,
     ROUTES.candidate.formations,
@@ -102,6 +104,7 @@ export function App() {
         <Route path={ROUTES.candidate.resources} element={<CandidateResources />} />
         <Route path={ROUTES.candidate.profile} element={<CandidateProfile />} />
         <Route path={ROUTES.candidate.applications} element={<CandidateApplications />} />
+        <Route path={ROUTES.candidate.messages} element={<CandidateMessages />} />
         {CANDIDATE_PLACEHOLDERS.map(({ to, labelId }) => (
           <Route
             key={to}

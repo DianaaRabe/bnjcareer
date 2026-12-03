@@ -764,6 +764,88 @@ type JobSourceInfo {
   supportedFilters: [JobFilterKind!]!
 }
 
+"""
+The candidate's mailbox as Skills Maker sees it. Never errors on a missing connection.
+"""
+type Mailbox {
+  """Address of the connected mailbox, or null when none is connected."""
+  emailAddress: String
+  status: MailboxStatus!
+  threads: [MailboxThread!]!
+}
+
+"""
+Attachment metadata only — the bytes are never read or proxied by the API.
+"""
+type MailboxAttachment {
+  filename: String!
+  mimeType: String!
+  sizeBytes: Int!
+}
+
+"""Whether the candidate wrote the message or received it."""
+enum MailboxDirection {
+  RECEIVED
+  SENT
+}
+
+"""Which part of the connected mailbox to read."""
+enum MailboxFolder {
+  ALL
+  INBOX
+  SENT
+  STARRED
+}
+
+type MailboxMessage {
+  attachments: [MailboxAttachment!]!
+
+  """Plain-text rendering of the message body."""
+  body: String!
+  direction: MailboxDirection!
+  fromEmail: String!
+  fromName: String!
+  id: ID!
+
+  """ISO 8601 timestamp of the message."""
+  sentAt: String!
+  snippet: String!
+  subject: String!
+  to: [String!]!
+  unread: Boolean!
+}
+
+"""Why the mailbox cannot be read, when it cannot."""
+enum MailboxStatus {
+  CONNECTED
+
+  """
+  Credentials expired or were revoked — the candidate must authorise the mailbox again.
+  """
+  NEEDS_RECONNECT
+  NOT_CONNECTED
+}
+
+type MailboxThread {
+  correspondentEmail: String!
+
+  """
+  The other party in the exchange — the recruiter, from the candidate's point of view.
+  """
+  correspondentName: String!
+  hasAttachment: Boolean!
+  id: ID!
+  important: Boolean!
+
+  """ISO 8601 timestamp of the most recent message in the thread."""
+  lastMessageAt: String!
+  messages: [MailboxMessage!]!
+  snippet: String!
+  starred: Boolean!
+  subject: String!
+  unread: Boolean!
+}
+
 type Mutation {
   """Appends a module to the end of the training's curriculum."""
   addTrainingModule(input: TrainingModuleInput!, trainingId: ID!): TrainingModule!
@@ -1043,6 +1125,11 @@ type Query {
   The signed-in candidate's connected sending mailbox, or null when none is connected.
   """
   myEmailAccount: ConnectedEmailAccount
+
+  """
+  The signed-in candidate's own exchanges, read live from their connected mailbox.
+  """
+  myMailbox(folder: MailboxFolder, limit: Int): Mailbox!
 
   """
   Automated applications prepared for the candidate and still awaiting review.

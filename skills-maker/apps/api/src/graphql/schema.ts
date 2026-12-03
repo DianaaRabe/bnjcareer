@@ -17,6 +17,7 @@ import { sessionsResolvers } from './modules/sessions/resolvers.js'
 import { automationResolvers } from './modules/automation/resolvers.js'
 import { applicationsResolvers } from './modules/applications/resolvers.js'
 import { emailAccountsResolvers } from './modules/emailAccounts/resolvers.js'
+import { mailboxResolvers } from './modules/mailbox/resolvers.js'
 
 // Merges all modules — each new domain adds its typeDefs (in ./typeDefs.ts) + resolvers here.
 export const schema = makeExecutableSchema({
@@ -38,6 +39,7 @@ export const schema = makeExecutableSchema({
     automationResolvers,
     applicationsResolvers,
     emailAccountsResolvers,
+    mailboxResolvers,
     { JSON: GraphQLJSON },
   ],
 })

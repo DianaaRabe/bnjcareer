@@ -3,7 +3,8 @@ import { z } from 'zod'
 import type { EmailProvider } from '@prisma/client'
 import type { Context } from '@/context.js'
 import { requireUser } from '@/lib/rbac.js'
-import { encryptToken, isTokenCipherConfigured } from '@/lib/crypto/tokenCipher.js'
+import { decryptToken, encryptToken, isTokenCipherConfigured } from '@/lib/crypto/tokenCipher.js'
+import { refreshGoogleAccessToken } from '@/lib/google/oauthTokens.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Candidate mailbox connection (skill §12, §25). Scoped to the signed-in candidate:
@@ -121,6 +122,77 @@ export async function connectEmailAccount(ctx: Context, input: unknown): Promise
     connectedAt: row.connectedAt.toISOString(),
     tokenExpiresAt: row.tokenExpiresAt ? row.tokenExpiresAt.toISOString() : null,
   }
+}
+
+export type GoogleMailboxAccess =
+  | { status: 'OK'; accessToken: string; emailAddress: string }
+  | { status: 'NOT_CONNECTED' }
+  | { status: 'NEEDS_RECONNECT'; emailAddress: string }
+
+/** Renew a token that is already expired or about to be, so a request never races the expiry. */
+const REFRESH_MARGIN_MS = 2 * 60 * 1000
+
+/**
+ * Hand back a usable Google access token for the signed-in candidate, refreshing it when it is
+ * expiring and re-persisting the new one encrypted. Every failure mode that the candidate can
+ * fix themselves — no mailbox, revoked grant, server missing the OAuth client — comes back as a
+ * status rather than an exception, so the mailbox view renders a reconnect prompt.
+ */
+export async function getGoogleMailboxAccess(
+  ctx: Context,
+  options: { forceRefresh?: boolean } = {},
+): Promise<GoogleMailboxAccess> {
+  const user = requireUser(ctx)
+  const row = await ctx.prisma.candidateEmailAccount.findFirst({
+    where: { candidateId: user.id, provider: 'GOOGLE', disconnectedAt: null },
+    orderBy: { connectedAt: 'desc' },
+  })
+
+  if (!row) return { status: 'NOT_CONNECTED' }
+  if (!isTokenCipherConfigured()) return { status: 'NEEDS_RECONNECT', emailAddress: row.emailAddress }
+
+  const isStale =
+    options.forceRefresh ||
+    !row.encryptedAccessToken ||
+    !row.tokenExpiresAt ||
+    row.tokenExpiresAt.getTime() - Date.now() < REFRESH_MARGIN_MS
+
+  if (!isStale && row.encryptedAccessToken) {
+    try {
+      return {
+        status: 'OK',
+        accessToken: decryptToken(row.encryptedAccessToken),
+        emailAddress: row.emailAddress,
+      }
+    } catch (error) {
+      console.error('[emailAccounts] stored access token could not be decrypted', error)
+      return { status: 'NEEDS_RECONNECT', emailAddress: row.emailAddress }
+    }
+  }
+
+  if (!row.encryptedRefreshToken) return { status: 'NEEDS_RECONNECT', emailAddress: row.emailAddress }
+
+  let refreshToken: string
+  try {
+    refreshToken = decryptToken(row.encryptedRefreshToken)
+  } catch (error) {
+    console.error('[emailAccounts] stored refresh token could not be decrypted', error)
+    return { status: 'NEEDS_RECONNECT', emailAddress: row.emailAddress }
+  }
+
+  const refreshed = await refreshGoogleAccessToken(refreshToken)
+  if (!refreshed) return { status: 'NEEDS_RECONNECT', emailAddress: row.emailAddress }
+
+  await ctx.prisma.candidateEmailAccount.update({
+    where: { id: row.id },
+    data: {
+      encryptedAccessToken: encryptToken(refreshed.accessToken),
+      tokenExpiresAt: refreshed.expiresAt,
+      lastRefreshAt: new Date(),
+    },
+  })
+
+  return { status: 'OK', accessToken: refreshed.accessToken, emailAddress: row.emailAddress }
 }
 
 /**

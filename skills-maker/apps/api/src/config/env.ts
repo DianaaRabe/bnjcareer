@@ -42,6 +42,14 @@ const schema = z.object({
   // so connecting a mailbox fails loudly rather than persisting plaintext tokens.
   EMAIL_TOKEN_ENCRYPTION_KEY: z.string().optional().default(''),
 
+  // Google OAuth client that issued the candidate's mailbox tokens. Supabase performs the
+  // consent flow, so these MUST be the exact id/secret configured in Supabase's Google
+  // provider — a refresh token is only redeemable by the client it was issued to. Optional
+  // at boot: without them an expired access token cannot be renewed and the mailbox reports
+  // `needsReconnect` instead of crashing.
+  GOOGLE_OAUTH_CLIENT_ID: z.string().optional().default(''),
+  GOOGLE_OAUTH_CLIENT_SECRET: z.string().optional().default(''),
+
   // Shared secret for the internal automation-cron trigger (skill §17). The endpoint is an
   // admin/worker seam, never a candidate route: when this is empty the route refuses every
   // request (503), so automation cannot be driven in an environment that did not opt in.

@@ -89,7 +89,8 @@ export const EmailConnectionSection = () => {
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/dashboard/profile`,
+          // Land back on this very tab — the token capture below only runs when it is mounted.
+          redirectTo: `${window.location.origin}/dashboard/profile?section=emails`,
           scopes: GMAIL_SCOPES.join(' '),
           queryParams: {
             access_type: 'offline',
@@ -165,10 +166,17 @@ export const EmailConnectionSection = () => {
               </div>
 
               {connectedEmail ? (
-                <Button variant="outline" size="sm" onClick={handleDisconnect} className="gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive">
-                  <Unlink className="size-4" />
-                  Déconnecter
-                </Button>
+                <div className="flex items-center gap-2">
+                  {/* Renews an expired or revoked grant without having to disconnect first. */}
+                  <Button variant="outline" size="sm" onClick={handleConnectGmail} disabled={connecting} className="gap-2">
+                    {connecting ? <Loader2 className="size-4 animate-spin" /> : <GoogleIcon className="size-4" />}
+                    Reconnecter
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={handleDisconnect} className="gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive">
+                    <Unlink className="size-4" />
+                    Déconnecter
+                  </Button>
+                </div>
               ) : (
                 <Button
                   variant="default"

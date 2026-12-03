@@ -14,6 +14,7 @@ import { sessionsTypeDefs } from './modules/sessions/typeDefs.js'
 import { automationTypeDefs } from './modules/automation/typeDefs.js'
 import { applicationsTypeDefs } from './modules/applications/typeDefs.js'
 import { emailAccountsTypeDefs } from './modules/emailAccounts/typeDefs.js'
+import { mailboxTypeDefs } from './modules/mailbox/typeDefs.js'
 
 // Single source of truth for the module typeDefs. Imported by schema.ts (with
 // resolvers, for the runtime schema) and by scripts/print-schema.ts (typeDefs
@@ -35,4 +36,5 @@ export const allTypeDefs = [
   automationTypeDefs,
   applicationsTypeDefs,
   emailAccountsTypeDefs,
+  mailboxTypeDefs,
 ]

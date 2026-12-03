@@ -16,7 +16,11 @@ export const useProfile = () => {
   const [updateProfile] = useUpdateProfileMutation()
   const { translate } = useTranslate()
 
-  const [activeSection, setActiveSection] = useState<ProfileSectionId>('identite')
+  // `?section=emails` deep-links to the mailbox tab: the Gmail OAuth redirect must land on it,
+  // because the provider tokens are only captured once that section is mounted.
+  const [activeSection, setActiveSection] = useState<ProfileSectionId>(() =>
+    new URLSearchParams(window.location.search).get('section') === 'emails' ? 'emails' : 'identite',
+  )
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved')
   const hydrated = useRef(false)
 
