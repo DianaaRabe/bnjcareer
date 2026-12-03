@@ -52,6 +52,40 @@ export interface CvContext {
   profile: Profile | null
 }
 
+/** True when the value carries at least one token the scorer could match on. */
+function hasVocabulary(data: unknown): boolean {
+  if (data == null) return false
+  if (typeof data === 'string') return data.trim().length > 0
+  if (typeof data === 'object') return Object.keys(data as Record<string, unknown>).length > 0
+  return false
+}
+
+/**
+ * The candidate representation fed to the scorer (skill §26 continuity). The parsed CV is richest,
+ * but it is frequently absent — the candidate filled in their profile and never uploaded a CV, so
+ * `extractedData` is null and the matcher would score every offer ~0 and drop the whole run
+ * ("92 matched · 0 prepared", cv=MISSING in the funnel log). When that happens we synthesise an
+ * equivalent vocabulary blob from the Supabase profile — sector (domaine), education, school,
+ * skills, strengths, bio, objective — so both the LLM and the heuristic have real words to match
+ * on. Returns the original (possibly null) only when we genuinely know nothing about the candidate.
+ */
+export function candidateKnowledgeForScoring(extractedData: unknown, profile: Profile | null): unknown {
+  if (hasVocabulary(extractedData)) return extractedData
+  if (!profile) return extractedData
+
+  const derived = {
+    sector: profile.sector ?? undefined,
+    educationLevel: profile.educationLevel ?? undefined,
+    school: profile.school ?? undefined,
+    bio: profile.bio ?? undefined,
+    skills: profile.skills?.length ? profile.skills : undefined,
+    strengths: profile.strengths?.length ? profile.strengths : undefined,
+    objective: profile.objective ?? undefined,
+    situation: profile.situation ?? undefined,
+  }
+  return Object.values(derived).some((value) => value != null) ? derived : extractedData
+}
+
 /** How many providers we hit at once — bounded so one slow source cannot stall the run. */
 const PROVIDER_CONCURRENCY = 4
 const DEFAULT_DISCOVERY_LIMIT = 40
